@@ -89,6 +89,7 @@
         .fb{padding:10px 15px;border-radius:10px;font-size:.86rem;margin-bottom:10px;display:none;}
         .fb.ok{display:block;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.28);color:#4ade80;}
         .fb.ko{display:block;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.28);color:#f87171;}
+        .fb-ovr{float:right;margin-left:10px;padding:3px 9px;border-radius:7px;border:1px solid currentColor;background:none;color:inherit;font:inherit;font-size:.76rem;cursor:pointer;}
 
         /* Inputs & keyboard */
         .ans-input{width:100%;padding:13px 17px;background:var(--s1);border:2px solid var(--s2);border-radius:12px;color:var(--text);font-size:1.05rem;text-align:center;outline:none;transition:border-color .2s;font-family:inherit;margin-bottom:10px;}
@@ -179,6 +180,17 @@
         .struct-chip:active{transform:scale(.95);}
         .struct-chip.used{opacity:.22;pointer-events:none;}
         .struct-slot-chip{background:linear-gradient(135deg,var(--p),var(--neon));color:#fff;border:none;border-radius:9px;padding:9px 14px;font-size:1rem;font-weight:700;cursor:pointer;box-shadow:0 4px 14px -4px rgba(109,76,255,.6);}
+        .struct-bar{display:flex;gap:8px;align-items:center;margin-bottom:10px;}
+        .struct-seg{display:flex;background:var(--s1);border:1px solid var(--s2);border-radius:10px;padding:3px;}
+        .struct-seg button{background:none;border:none;color:var(--muted);font:inherit;font-size:.78rem;font-weight:700;padding:6px 12px;border-radius:8px;cursor:pointer;}
+        .struct-seg button.active{background:var(--p);color:#fff;}
+        .struct-sel{flex:1;min-width:0;background:var(--s1);border:1px solid var(--s2);border-radius:10px;color:var(--text);font:inherit;font-size:.78rem;padding:8px 10px;}
+        .struct-diff{font-size:.9rem;line-height:1.7;margin-top:8px;}
+        .struct-diff s{color:var(--ko);}
+        .struct-diff u{color:var(--ok);text-decoration-thickness:2px;}
+        .struct-diff .lbl{font-size:.66rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-right:6px;}
+        .struct-say{margin-top:8px;padding:10px 13px;border-radius:9px;background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.22);font-size:.82rem;line-height:1.55;cursor:pointer;}
+        .struct-say b{font-size:1rem;color:var(--text);}
         .struct-bank{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:6px;}
         .struct-rule{padding:10px 13px;background:rgba(81,47,235,.1);border:1px solid rgba(81,47,235,.2);border-radius:9px;font-size:.78rem;color:var(--muted);line-height:1.6;margin-top:8px;}
         .ia-ta{width:100%;min-height:110px;padding:12px 14px;background:var(--s1);border:1px solid var(--s2);border-radius:10px;color:var(--text);font-size:1rem;line-height:1.5;outline:none;resize:vertical;font-family:inherit;margin-bottom:8px;}
@@ -354,6 +366,7 @@
         .card,.pron-card{background:linear-gradient(180deg,rgba(31,31,50,.74),rgba(17,17,28,.74));backdrop-filter:blur(28px) saturate(1.25);-webkit-backdrop-filter:blur(28px) saturate(1.25);overflow:hidden;}
         .card::before,.pron-card::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(130% 82% at 50% -12%,rgba(139,92,246,.17),transparent 58%);}
         .card>*,.pron-card>*{position:relative;z-index:1;}
+        .pron-card>.pron-pos{position:absolute;}
         .card-q,.pron-word,.flash-q,.flash-a{letter-spacing:-.015em;}
 
         /* boutons : gradient + press + focus ring */
@@ -862,17 +875,41 @@
     </div>
 
     <div id="secStruct" style="display:none">
+        <div class="struct-bar">
+            <div class="struct-seg">
+                <button id="structModeW" onclick="setStructMode('write')">Écrire</button>
+                <button id="structModeB" onclick="setStructMode('blocks')">Blocs</button>
+            </div>
+            <select class="struct-sel" id="structRuleSel" onchange="setStructRule(this.value)" aria-label="Règle à travailler"></select>
+        </div>
         <div class="pron-card">
             <span class="pron-pos" id="structStat"></span>
-            <div class="pron-label">Reconstruis la phrase dans le bon ordre</div>
+            <div class="pron-label" id="structLabel">Reconstruis la phrase dans le bon ordre</div>
             <div class="struct-tag" id="structTag"></div>
             <div class="pron-word" style="font-size:1.05rem;font-weight:700" id="structFr">I eat rice.</div>
             <div class="struct-slots" id="structSlots"></div>
             <div class="struct-bank" id="structBank"></div>
         </div>
+        <div id="structWrite" style="display:none">
+            <input type="text" class="ans-input" id="structAns" placeholder="Écris la phrase en vietnamien..."
+                   autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                   onkeydown="if(event.key==='Enter'){event.preventDefault();structCheck();}"/>
+            <div class="kb" style="margin-top:10px">
+                <div class="kb-title">Voyelle → ton → inséré</div>
+                <div class="v-row" id="vRow5"></div>
+                <div class="t-row" id="tRow5"><span class="t-lbl">Tons :</span></div>
+                <div class="ex-row">
+                    <button class="vb" onclick="insTo('structAns','đ')">đ</button>
+                    <button class="vb" onclick="bspIn('structAns')">⌫</button>
+                    <button class="vb" onclick="insTo('structAns',' ')" style="min-width:52px">espace</button>
+                </div>
+            </div>
+        </div>
         <div class="pron-result" id="structReveal" style="display:none">
             <div class="pron-verdict" id="structVerdict"></div>
             <div id="structFullVn" style="font-size:1.5rem;font-weight:800;color:var(--ok);margin-top:4px"></div>
+            <div class="struct-diff" id="structDiff"></div>
+            <div class="struct-say" id="structSay" onclick="speak(this.dataset.vn)" style="display:none"></div>
             <div class="struct-rule" id="structRuleTip"></div>
         </div>
         <div class="actions">
@@ -887,7 +924,7 @@
             </button>
         </div>
         <div style="text-align:center;font-size:.7rem;color:var(--muted);margin-top:8px">
-            Touche les blocs dans l'ordre vietnamien · touche un bloc placé pour le retirer
+            <span id="structHelp">Touche les blocs dans l'ordre vietnamien · touche un bloc placé pour le retirer</span>
         </div>
     </div>
 
@@ -1755,159 +1792,159 @@ const vocab=[
 
 /* ── PHRASES À CONSTRUIRE ── */
 const sentences=[
-    {fr:"Je m'appelle Liam.",en:"My name is Liam.",vn:"Tôi tên là Liam."},
+    {fr:"Je m'appelle Liam.",en:"My name is Liam.",vn:"Tôi tên là Liam.",alt:["Tên tôi là Liam","Tôi là Liam"]},
     {fr:"Je suis français.",en:"I'm French.",vn:"Tôi là người Pháp."},
     {fr:"J'apprends le vietnamien.",en:"I'm learning Vietnamese.",vn:"Tôi đang học tiếng Việt."},
-    {fr:"Je suis ravi de te rencontrer.",en:"I'm happy to meet you.",vn:"Rất vui được gặp bạn."},
-    {fr:"Tu t'appelles comment ?",en:"What's your name?",vn:"Bạn tên là gì ?"},
-    {fr:"Tu vas où ?",en:"Where are you going?",vn:"Bạn đi đâu ?"},
-    {fr:"Tu viens d'où ?",en:"Where are you from?",vn:"Bạn đến từ đâu ?"},
+    {fr:"Je suis ravi de te rencontrer.",en:"I'm happy to meet you.",vn:"Rất vui được gặp bạn.",alt:["Rất vui khi gặp bạn","Tôi rất vui được gặp bạn","Rất vui được làm quen với bạn"]},
+    {fr:"Tu t'appelles comment ?",en:"What's your name?",vn:"Bạn tên là gì ?",alt:["Tên bạn là gì","Tên của bạn là gì"]},
+    {fr:"Tu vas où ?",en:"Where are you going?",vn:"Bạn đi đâu ?",alt:["Bạn đi đâu vậy","Bạn đi đâu thế"]},
+    {fr:"Tu viens d'où ?",en:"Where are you from?",vn:"Bạn đến từ đâu ?",alt:["Bạn từ đâu đến","Bạn là người nước nào","Bạn đến từ nước nào"]},
     {fr:"Tu veux boire quoi ?",en:"What do you want to drink?",vn:"Bạn muốn uống gì ?"},
-    {fr:"Qu'est-ce que tu fais ?",en:"What are you doing?",vn:"Bạn làm gì ?"},
-    {fr:"C'est quoi ça ?",en:"What is this?",vn:"Cái này là cái gì ?"},
-    {fr:"Quel âge as-tu ?",en:"How old are you?",vn:"Bạn bao nhiêu tuổi ?"},
-    {fr:"Combien ça coûte ?",en:"How much does it cost?",vn:"Bao nhiêu tiền ?"},
-    {fr:"Où sont les toilettes ?",en:"Where is the bathroom?",vn:"Nhà vệ sinh ở đâu ?"},
-    {fr:"Donnez-moi un café au lait glacé.",en:"Give me an iced milk coffee.",vn:"Cho em một ly cà phê sữa đá."},
-    {fr:"Donnez-moi un café au lait chaud.",en:"Give me a hot milk coffee.",vn:"Cho em một ly cà phê sữa nóng."},
+    {fr:"Qu'est-ce que tu fais ?",en:"What are you doing?",vn:"Bạn làm gì ?",alt:["Bạn làm gì vậy","Bạn đang làm gì vậy","Bạn làm gì đó","Bạn đang làm gì đó"]},
+    {fr:"C'est quoi ça ?",en:"What is this?",vn:"Cái này là cái gì ?",alt:["Đây là gì"]},
+    {fr:"Quel âge as-tu ?",en:"How old are you?",vn:"Bạn bao nhiêu tuổi ?",alt:["Bạn mấy tuổi","Bạn bao nhiêu tuổi rồi"]},
+    {fr:"Combien ça coûte ?",en:"How much does it cost?",vn:"Bao nhiêu tiền ?",alt:["Cái này bao nhiêu tiền","Cái này bao nhiêu","Giá bao nhiêu","Bao nhiêu"]},
+    {fr:"Où sont les toilettes ?",en:"Where is the bathroom?",vn:"Nhà vệ sinh ở đâu ?",alt:["Toilet ở đâu","WC ở đâu","Phòng vệ sinh ở đâu"]},
+    {fr:"Donnez-moi un café au lait glacé.",en:"Give me an iced milk coffee.",vn:"Cho em một ly cà phê sữa đá.",alt:["Cho em một cà phê sữa đá","Cho em ly cà phê sữa đá","Cho em cà phê sữa đá"]},
+    {fr:"Donnez-moi un café au lait chaud.",en:"Give me a hot milk coffee.",vn:"Cho em một ly cà phê sữa nóng.",alt:["Cho em một cà phê sữa nóng","Cho em ly cà phê sữa nóng","Cho em cà phê sữa nóng"]},
     {fr:"Donnez-moi une portion de bánh xèo.",en:"Give me a portion of bánh xèo.",vn:"Cho em một phần bánh xèo."},
-    {fr:"L'addition s'il vous plaît.",en:"The bill please.",vn:"Làm ơn, tính tiền."},
+    {fr:"L'addition s'il vous plaît.",en:"The bill please.",vn:"Làm ơn, tính tiền.",alt:["Tính tiền","Tính tiền làm ơn","Cho tôi tính tiền","Cho em tính tiền","Làm ơn cho tôi tính tiền","Làm ơn cho em tính tiền"]},
     {fr:"Bon appétit !",en:"Enjoy your meal!",vn:"Chúc ngon miệng !"},
-    {fr:"Je voudrais ceci.",en:"I'd like this.",vn:"Cho tôi cái này nhé."},
+    {fr:"Je voudrais ceci.",en:"I'd like this.",vn:"Cho tôi cái này nhé.",alt:["Tôi muốn cái này","Tôi lấy cái này"]},
     {fr:"Je veux manger du riz.",en:"I want to eat rice.",vn:"Tôi muốn ăn cơm."},
     {fr:"J'aime le café au lait glacé.",en:"I like iced milk coffee.",vn:"Em thích cà phê sữa đá."},
-    {fr:"Le poisson est délicieux !",en:"The fish is delicious!",vn:"Cá ngon !"},
+    {fr:"Le poisson est délicieux !",en:"The fish is delicious!",vn:"Cá ngon !",alt:["Cá rất ngon","Cá ngon quá","Cá ngon lắm"]},
     {fr:"Le café est chaud.",en:"The coffee is hot.",vn:"Cà phê nóng."},
     {fr:"J'ai besoin d'eau.",en:"I need water.",vn:"Tôi cần nước."},
-    {fr:"J'ai faim.",en:"I'm hungry.",vn:"Tôi đói."},
-    {fr:"J'ai soif.",en:"I'm thirsty.",vn:"Tôi khát."},
+    {fr:"J'ai faim.",en:"I'm hungry.",vn:"Tôi đói.",alt:["Tôi đói bụng","Tôi đói rồi"]},
+    {fr:"J'ai soif.",en:"I'm thirsty.",vn:"Tôi khát.",alt:["Tôi khát nước"]},
     {fr:"Je suis fatigué.",en:"I'm tired.",vn:"Tôi mệt."},
-    {fr:"Je suis content !",en:"I'm happy!",vn:"Tôi vui !"},
+    {fr:"Je suis content !",en:"I'm happy!",vn:"Tôi vui !",alt:["Tôi vui quá","Tôi rất vui"]},
     {fr:"Je suis triste.",en:"I'm sad.",vn:"Tôi buồn."},
-    {fr:"Arrêtez-vous ici.",en:"Stop here.",vn:"Dừng ở đây."},
-    {fr:"Je veux aller à l'hôtel.",en:"I want to go to the hotel.",vn:"Tôi muốn đi đến khách sạn."},
-    {fr:"On arrive dans combien de temps ?",en:"How long until we arrive?",vn:"Bao lâu đến ?"},
+    {fr:"Arrêtez-vous ici.",en:"Stop here.",vn:"Dừng ở đây.",alt:["Dừng lại ở đây","Dừng đây","Dừng lại đây"]},
+    {fr:"Je veux aller à l'hôtel.",en:"I want to go to the hotel.",vn:"Tôi muốn đi đến khách sạn.",alt:["Tôi muốn đi khách sạn","Tôi muốn đến khách sạn","Tôi muốn tới khách sạn"]},
+    {fr:"On arrive dans combien de temps ?",en:"How long until we arrive?",vn:"Bao lâu đến ?",alt:["Bao lâu nữa đến","Bao lâu nữa thì đến","Mất bao lâu để đến"]},
     {fr:"Je ne comprends pas.",en:"I don't understand.",vn:"Tôi không hiểu."},
-    {fr:"Merci beaucoup !",en:"Thank you very much!",vn:"Cảm ơn nhiều !"},
-    {fr:"Je vais rentrer à la maison.",en:"I'm going home.",vn:"Tôi sẽ về nhà."},
-    {fr:"Demain je vais à la plage.",en:"Tomorrow I'm going to the beach.",vn:"Ngày mai tôi đi biển."},
-    {fr:"Aujourd'hui c'est lundi.",en:"Today is Monday.",vn:"Hôm nay là thứ hai."},
-    {fr:"C'est trop cher !",en:"That's too expensive!",vn:"Đắt quá !"},
-    {fr:"C'est pas cher du tout.",en:"It's not expensive at all.",vn:"Rẻ lắm."},
-    {fr:"Bravo ! / Bien joué !",en:"Well done! / Bravo!",vn:"Giỏi quá !",cat:"salutations"},
-    {fr:"Bonjour tout le monde !",en:"Hello everyone!",vn:"Chào mọi người !",cat:"salutations"},
+    {fr:"Merci beaucoup !",en:"Thank you very much!",vn:"Cảm ơn nhiều !",alt:["Cảm ơn rất nhiều","Cảm ơn bạn nhiều","Cảm ơn nhiều lắm"]},
+    {fr:"Je vais rentrer à la maison.",en:"I'm going home.",vn:"Tôi sẽ về nhà.",alt:["Tôi đi về nhà"]},
+    {fr:"Demain je vais à la plage.",en:"Tomorrow I'm going to the beach.",vn:"Ngày mai tôi đi biển.",alt:["Mai tôi đi biển","Tôi đi biển ngày mai","Ngày mai tôi ra biển","Ngày mai tôi đi ra biển"]},
+    {fr:"Aujourd'hui c'est lundi.",en:"Today is Monday.",vn:"Hôm nay là thứ hai.",alt:["Hôm nay thứ hai"]},
+    {fr:"C'est trop cher !",en:"That's too expensive!",vn:"Đắt quá !",alt:["Mắc quá","Quá đắt"]},
+    {fr:"C'est pas cher du tout.",en:"It's not expensive at all.",vn:"Rẻ lắm.",alt:["Rất rẻ","Không đắt chút nào","Không đắt đâu","Không mắc đâu"]},
+    {fr:"Bravo ! / Bien joué !",en:"Well done! / Bravo!",vn:"Giỏi quá !",alt:["Giỏi lắm","Làm tốt lắm"],cat:"salutations"},
+    {fr:"Bonjour tout le monde !",en:"Hello everyone!",vn:"Chào mọi người !",alt:["Xin chào mọi người"],cat:"salutations"},
     {fr:"Où est-ce que tu vas ?",en:"Where are you going?",vn:"Bạn đi đâu đó ?",cat:"questions"},
     {fr:"marché",en:"market",vn:"chợ",cat:"transport"},
-    {fr:"Je vais au marché.",en:"I'm going to the market.",vn:"Tôi đi chợ.",cat:"phrases"},
-    {fr:"Je vais faire des courses.",en:"I'm going shopping.",vn:"Tôi đi mua đồ.",cat:"phrases"},
+    {fr:"Je vais au marché.",en:"I'm going to the market.",vn:"Tôi đi chợ.",alt:["Tôi đi ra chợ","Tôi đi đến chợ"],cat:"phrases"},
+    {fr:"Je vais faire des courses.",en:"I'm going shopping.",vn:"Tôi đi mua đồ.",alt:["Tôi đi mua sắm"],cat:"phrases"},
     {fr:"choses / affaires",en:"things / stuff",vn:"đồ",cat:"quantité"},
     {fr:"il y a (temps écoulé)",en:"ago (elapsed time)",vn:"trước",cat:"temps"},
-    {fr:"J'ai acheté un café il y a 5 minutes.",en:"I bought a coffee 5 minutes ago.",vn:"Tôi mua cà phê 5 phút trước.",cat:"phrases"},
+    {fr:"J'ai acheté un café il y a 5 minutes.",en:"I bought a coffee 5 minutes ago.",vn:"Tôi mua cà phê 5 phút trước.",alt:["Tôi mua một ly cà phê 5 phút trước","5 phút trước tôi mua cà phê","Tôi mua cà phê cách đây 5 phút"],cat:"phrases"},
     {fr:"ces derniers temps / dernièrement",en:"lately / recently",vn:"Dạo này",cat:"moment"},
     {fr:"avant / autrefois",en:"before / in the past",vn:"Trước đây",cat:"moment"},
     {fr:"récemment",en:"recently",vn:"Gần đây",cat:"moment"},
-    {fr:"Récemment, je suis allé au studio.",en:"Recently, I went to the studio.",vn:"Gần đây mình đã ghé studio.",cat:"phrases"},
+    {fr:"Récemment, je suis allé au studio.",en:"Recently, I went to the studio.",vn:"Gần đây mình đã ghé studio.",alt:["Gần đây mình đã đi studio","Gần đây mình đã đến studio"],cat:"phrases"},
     {fr:"non / ne...pas (négation)",en:"no / not (negation)",vn:"không",cat:"verbes"},
     {fr:"assez bien / pas mal",en:"fairly well / not bad",vn:"khá tốt",cat:"adjectifs"},
     {fr:"bien / en bonne santé",en:"well / healthy",vn:"khỏe",cat:"adjectifs"},
     {fr:"pas très bien / pas en forme",en:"not very well / unwell",vn:"không được khỏe",cat:"adjectifs"},
     {fr:"mal de tête",en:"headache",vn:"đau đầu",cat:"adjectifs"},
     {fr:"se reposer",en:"to rest",vn:"nghỉ ngơi",cat:"verbes"},
-    {fr:"Comment tu vas ces derniers temps ?",en:"How have you been lately?",vn:"Dạo này, bạn thế nào ?",cat:"questions"},
+    {fr:"Comment tu vas ces derniers temps ?",en:"How have you been lately?",vn:"Dạo này, bạn thế nào ?",alt:["Dạo này bạn sao rồi","Dạo này bạn khỏe không","Dạo này bạn như thế nào"],cat:"questions"},
     {fr:"timide / gêné",en:"shy / embarrassed",vn:"ngại",cat:"adjectifs"},
     {fr:"important",en:"important",vn:"quan trọng",cat:"adjectifs"},
     {fr:"libre / disponible",en:"free / available",vn:"rảnh",cat:"adjectifs"},
-    {fr:"Tu es libre ?",en:"Are you free?",vn:"Bạn rảnh không ?",cat:"questions"},
-    {fr:"On va prendre un café ?",en:"Shall we grab a coffee?",vn:"Đi cà phê không ?",cat:"questions"},
+    {fr:"Tu es libre ?",en:"Are you free?",vn:"Bạn rảnh không ?",alt:["Bạn có rảnh không"],cat:"questions"},
+    {fr:"On va prendre un café ?",en:"Shall we grab a coffee?",vn:"Đi cà phê không ?",alt:["Đi uống cà phê không","Đi cà phê nhé","Mình đi cà phê không"],cat:"questions"},
     {fr:"rencontrer / retrouver",en:"to meet / to see again",vn:"gặp",cat:"verbes"},
-    {fr:"On se retrouve où ?",en:"Where shall we meet?",vn:"Gặp ở đâu ?",cat:"questions"},
-    {fr:"Quelle heure ? / À quelle heure ?",en:"What time? / At what time?",vn:"Mấy giờ ?",cat:"questions"},
+    {fr:"On se retrouve où ?",en:"Where shall we meet?",vn:"Gặp ở đâu ?",alt:["Mình gặp ở đâu","Gặp nhau ở đâu","Mình gặp nhau ở đâu","Chúng ta gặp ở đâu","Chúng ta gặp nhau ở đâu"],cat:"questions"},
+    {fr:"Quelle heure ? / À quelle heure ?",en:"What time? / At what time?",vn:"Mấy giờ ?",alt:["Lúc mấy giờ"],cat:"questions"},
     {fr:"modèle / échantillon",en:"model / sample",vn:"mẫu",cat:"quantité"},
-    {fr:"Vous avez d'autres modèles ?",en:"Do you have other models?",vn:"Có mẫu khác không ?",cat:"questions"},
+    {fr:"Vous avez d'autres modèles ?",en:"Do you have other models?",vn:"Có mẫu khác không ?",alt:["Bạn có mẫu khác không","Có mẫu nào khác không","Còn mẫu khác không"],cat:"questions"},
     {fr:"seulement / juste",en:"only / just",vn:"chỉ",cat:"quantité"},
-    {fr:"Je regarde juste.",en:"I'm just looking.",vn:"Tôi chỉ xem thôi.",cat:"phrases"},
-    {fr:"Est-ce que je peux le rapporter chez moi ?",en:"Can I take it home?",vn:"Tôi có thể lấy nó về không?"},
-    {fr:"Tu veux du phở bœuf ou phở poulet ?",en:"Do you want beef pho or chicken pho?",vn:"Bạn muốn ăn phở bò hay phở gà?"},
+    {fr:"Je regarde juste.",en:"I'm just looking.",vn:"Tôi chỉ xem thôi.",alt:["Tôi chỉ xem","Tôi xem thôi","Tôi chỉ nhìn thôi"],cat:"phrases"},
+    {fr:"Est-ce que je peux le rapporter chez moi ?",en:"Can I take it home?",vn:"Tôi có thể lấy nó về không?",alt:["Tôi có thể mang nó về không","Tôi mang nó về được không","Tôi lấy nó về được không","Tôi có thể mang về không","Tôi mang về được không"]},
+    {fr:"Tu veux du phở bœuf ou phở poulet ?",en:"Do you want beef pho or chicken pho?",vn:"Bạn muốn ăn phở bò hay phở gà?",alt:["Bạn muốn phở bò hay phở gà","Bạn muốn ăn phở bò hay gà"]},
     {fr:"Qu'est-ce que tu cherches ?",en:"What are you looking for?",vn:"Bạn đang tìm cái gì?"},
     {fr:"Donne-moi un café glacé au lait concentré.",en:"Give me an iced milk coffee.",vn:"Đưa cho tôi một ly cà phê sữa đá."},
-    {fr:"Je vais aller à la plage.",en:"I'm going to the beach.",vn:"Mình sẽ đi biển."},
-    {fr:"Je peux écouter la musique de The Weeknd.",en:"I can listen to The Weeknd's music.",vn:"Tôi có thể nghe nhạc The Weeknd."},
-    {fr:"J'ai besoin que tu m'aides.",en:"I need your help.",vn:"Tôi cần bạn giúp."},
-    {fr:"J'utilise l'IA pour automatiser les processus.",en:"I use AI to automate processes.",vn:"Tôi sử dụng AI để tự động hóa các quy trình."},
-    {fr:"Tu parles toujours normalement.",en:"You always talk normally.",vn:"Bạn luôn nói bình thường."},
-    {fr:"Tu peux m'aider ?",en:"Can you help me?",vn:"Bạn có thể giúp tôi không?"},
-    {fr:"J'utilise mon ordinateur portable pour travailler.",en:"I'm using my laptop to work.",vn:"Tôi đang dùng laptop để làm việc."},
-    {fr:"Qu'est-ce que je peux dire ?",en:"What can I say?",vn:"Tôi có thể nói gì?"},
-    {fr:"Est-ce que je peux te poser une question ?",en:"Can I ask you a question?",vn:"Tôi có thể hỏi bạn 1 câu hỏi không?"},
-    {fr:"Est-ce que je peux te rencontrer ?",en:"Can I meet you?",vn:"Tôi có thể gặp bạn không?"},
-    {fr:"Tu veux manger ici ou à emporter ?",en:"Do you want to eat here or take it to go?",vn:"Bạn muốn ăn ở đây hay mang về?"},
-    {fr:"Je suis sur le point d'acheter une maison.",en:"I'm about to buy a house.",vn:"Tôi sắp mua nhà."},
-    {fr:"J'arriverai dans 10 minutes.",en:"I'll arrive in 10 more minutes.",vn:"Tôi sẽ đến trong 10 phút nữa."},
-    {fr:"En ce moment je travaille.",en:"Right now I'm working.",vn:"Bây giờ tôi đang làm việc."},
-    {fr:"Je veux boire un café glacé au lait concentré.",en:"I want to drink an iced milk coffee.",vn:"Tôi muốn uống 1 ly cà phê sữa đá."},
+    {fr:"Je vais aller à la plage.",en:"I'm going to the beach.",vn:"Mình sẽ đi biển.",alt:["Mình đi ra biển","Mình sẽ ra biển"]},
+    {fr:"Je peux écouter la musique de The Weeknd.",en:"I can listen to The Weeknd's music.",vn:"Tôi có thể nghe nhạc The Weeknd.",alt:["Tôi có thể nghe nhạc của The Weeknd","Tôi nghe được nhạc The Weeknd","Tôi nghe được nhạc của The Weeknd"]},
+    {fr:"J'ai besoin que tu m'aides.",en:"I need your help.",vn:"Tôi cần bạn giúp.",alt:["Tôi cần bạn giúp đỡ","Tôi cần bạn giúp tôi","Tôi cần sự giúp đỡ của bạn"]},
+    {fr:"J'utilise l'IA pour automatiser les processus.",en:"I use AI to automate processes.",vn:"Tôi sử dụng AI để tự động hóa các quy trình.",alt:["Tôi dùng AI để tự động hóa các quy trình","Tôi sử dụng AI để tự động hóa quy trình","Tôi dùng AI để tự động hóa quy trình"]},
+    {fr:"Tu parles toujours normalement.",en:"You always talk normally.",vn:"Bạn luôn nói bình thường.",alt:["Bạn luôn luôn nói bình thường","Bạn lúc nào cũng nói bình thường"]},
+    {fr:"Tu peux m'aider ?",en:"Can you help me?",vn:"Bạn có thể giúp tôi không?",alt:["Bạn giúp tôi được không","Bạn có thể giúp tôi được không"]},
+    {fr:"J'utilise mon ordinateur portable pour travailler.",en:"I'm using my laptop to work.",vn:"Tôi đang dùng laptop để làm việc.",alt:["Tôi đang sử dụng laptop để làm việc","Tôi đang dùng laptop của tôi để làm việc","Tôi đang dùng máy tính để làm việc"]},
+    {fr:"Qu'est-ce que je peux dire ?",en:"What can I say?",vn:"Tôi có thể nói gì?",alt:["Tôi nói gì được","Tôi có thể nói gì đây"]},
+    {fr:"Est-ce que je peux te poser une question ?",en:"Can I ask you a question?",vn:"Tôi có thể hỏi bạn 1 câu hỏi không?",alt:["Tôi có thể hỏi bạn 1 câu không","Tôi hỏi bạn 1 câu được không","Tôi hỏi bạn 1 câu hỏi được không","Cho tôi hỏi 1 câu được không"]},
+    {fr:"Est-ce que je peux te rencontrer ?",en:"Can I meet you?",vn:"Tôi có thể gặp bạn không?",alt:["Tôi gặp bạn được không","Tôi có thể gặp bạn được không"]},
+    {fr:"Tu veux manger ici ou à emporter ?",en:"Do you want to eat here or take it to go?",vn:"Bạn muốn ăn ở đây hay mang về?",alt:["Bạn muốn ăn tại đây hay mang về","Bạn ăn ở đây hay mang về","Bạn muốn ăn ở đây hay mang đi"]},
+    {fr:"Je suis sur le point d'acheter une maison.",en:"I'm about to buy a house.",vn:"Tôi sắp mua nhà.",alt:["Tôi sắp mua một căn nhà","Tôi sắp mua một ngôi nhà"]},
+    {fr:"J'arriverai dans 10 minutes.",en:"I'll arrive in 10 more minutes.",vn:"Tôi sẽ đến trong 10 phút nữa.",alt:["Tôi sẽ đến sau 10 phút nữa","10 phút nữa tôi sẽ đến","Tôi sẽ tới trong 10 phút nữa","10 phút nữa tôi sẽ tới"]},
+    {fr:"En ce moment je travaille.",en:"Right now I'm working.",vn:"Bây giờ tôi đang làm việc.",alt:["Tôi đang làm việc bây giờ","Hiện tại tôi đang làm việc"]},
+    {fr:"Je veux boire un café glacé au lait concentré.",en:"I want to drink an iced milk coffee.",vn:"Tôi muốn uống 1 ly cà phê sữa đá.",alt:["Tôi muốn uống cà phê sữa đá","Tôi muốn uống 1 cà phê sữa đá"]},
     /* ── Cours 29/07 : démonstratifs, questions, mots de liaison ── */
     {fr:"Qu'est-ce que c'est ?",en:"What is this?",vn:"Đây là cái gì?"},
-    {fr:"Ceci est ma nouvelle table.",en:"This is my new table.",vn:"Đây là cái bàn mới của tôi."},
-    {fr:"Est-ce que c'est une chaise ?",en:"Is that a chair?",vn:"Cái đó có phải là ghế không?"},
-    {fr:"Oui, c'est une vieille chaise.",en:"Yes, that is an old chair.",vn:"Đúng rồi, cái đó là ghế cũ."},
-    {fr:"Est-ce que ces choses sont chères ?",en:"Are these things expensive?",vn:"Những cái này có đắt không?"},
-    {fr:"Non, elles sont bon marché mais jolies.",en:"No, these are cheap but nice.",vn:"Không, những cái này rẻ nhưng đẹp."},
-    {fr:"Et celles-là ?",en:"What about those?",vn:"Còn những cái đó thì sao?"},
-    {fr:"Celles-là sont plus chères mais très bien.",en:"Those are more expensive but very good.",vn:"Những cái đó đắt hơn nhưng rất tốt."},
-    {fr:"Ce stylo est bleu.",en:"This pen is blue.",vn:"Cây bút này màu xanh dương."},
-    {fr:"Cette voiture-là roule vraiment vite.",en:"That car is really fast.",vn:"Chiếc ô tô kia chạy nhanh thật."},
+    {fr:"Ceci est ma nouvelle table.",en:"This is my new table.",vn:"Đây là cái bàn mới của tôi.",alt:["Đây là bàn mới của tôi","Cái này là cái bàn mới của tôi","Cái này là bàn mới của tôi"]},
+    {fr:"Est-ce que c'est une chaise ?",en:"Is that a chair?",vn:"Cái đó có phải là ghế không?",alt:["Cái đó là ghế phải không","Cái đó có phải ghế không","Đó có phải là ghế không","Cái đó có phải là cái ghế không"]},
+    {fr:"Oui, c'est une vieille chaise.",en:"Yes, that is an old chair.",vn:"Đúng rồi, cái đó là ghế cũ.",alt:["Vâng, cái đó là ghế cũ","Đúng, cái đó là ghế cũ","Có, cái đó là ghế cũ","Đúng rồi, đó là ghế cũ","Đúng rồi, cái đó là cái ghế cũ"]},
+    {fr:"Est-ce que ces choses sont chères ?",en:"Are these things expensive?",vn:"Những cái này có đắt không?",alt:["Những cái này đắt không","Mấy cái này có đắt không","Mấy cái này đắt không"]},
+    {fr:"Non, elles sont bon marché mais jolies.",en:"No, these are cheap but nice.",vn:"Không, những cái này rẻ nhưng đẹp.",alt:["Không, mấy cái này rẻ nhưng đẹp","Không, những cái này rẻ mà đẹp"]},
+    {fr:"Et celles-là ?",en:"What about those?",vn:"Còn những cái đó thì sao?",alt:["Còn những cái kia thì sao","Còn mấy cái đó thì sao","Những cái đó thì sao"]},
+    {fr:"Celles-là sont plus chères mais très bien.",en:"Those are more expensive but very good.",vn:"Những cái đó đắt hơn nhưng rất tốt.",alt:["Những cái kia đắt hơn nhưng rất tốt","Mấy cái đó đắt hơn nhưng rất tốt"]},
+    {fr:"Ce stylo est bleu.",en:"This pen is blue.",vn:"Cây bút này màu xanh dương.",alt:["Cây bút này màu xanh","Cái bút này màu xanh dương","Bút này màu xanh dương","Cây bút này có màu xanh dương","Cây viết này màu xanh dương"]},
+    {fr:"Cette voiture-là roule vraiment vite.",en:"That car is really fast.",vn:"Chiếc ô tô kia chạy nhanh thật.",alt:["Chiếc xe kia chạy nhanh thật","Chiếc ô tô đó chạy nhanh thật","Chiếc xe hơi kia chạy nhanh thật","Chiếc ô tô kia nhanh thật","Chiếc ô tô kia rất nhanh"]},
     {fr:"Tu es où ?",en:"Where are you?",vn:"Bạn đang ở đâu?"},
     {fr:"Je suis ici, près de la porte.",en:"I am here, near the door.",vn:"Tôi ở đây, gần cửa."},
-    {fr:"Tu vois mon sac ?",en:"Do you see my bag?",vn:"Bạn thấy cái túi của tôi không?"},
-    {fr:"Oui, il est là-bas, sur la table.",en:"Yes, it is there, on the table.",vn:"Có, nó ở đó, trên bàn."},
-    {fr:"Tu peux me le rapporter ici ?",en:"Can you bring it here?",vn:"Bạn mang nó lại đây được không?"},
+    {fr:"Tu vois mon sac ?",en:"Do you see my bag?",vn:"Bạn thấy cái túi của tôi không?",alt:["Bạn có thấy cái túi của tôi không","Bạn thấy túi của tôi không","Bạn có thấy túi của tôi không"]},
+    {fr:"Oui, il est là-bas, sur la table.",en:"Yes, it is there, on the table.",vn:"Có, nó ở đó, trên bàn.",alt:["Có, nó ở kia, trên bàn","Vâng, nó ở đó, trên bàn","Có, nó ở đó, ở trên bàn"]},
+    {fr:"Tu peux me le rapporter ici ?",en:"Can you bring it here?",vn:"Bạn mang nó lại đây được không?",alt:["Bạn có thể mang nó lại đây không","Bạn mang nó đến đây được không","Bạn có thể mang nó đến đây không","Bạn có thể mang nó lại đây được không"]},
     {fr:"Qui est ici ?",en:"Who is here?",vn:"Ai đang ở đây?"},
-    {fr:"Mon ami est ici.",en:"My friend is here.",vn:"Bạn tôi đang ở đây."},
-    {fr:"Qu'est-ce que tu fais là-bas ?",en:"What are you doing there?",vn:"Bạn đang làm gì ở đó?"},
-    {fr:"Je suis en train de lire un livre.",en:"I am reading a book.",vn:"Tôi đang đọc sách."},
-    {fr:"Où est ton sac ?",en:"Where is your bag?",vn:"Cái túi của bạn ở đâu?"},
-    {fr:"Il est là, sous la table.",en:"It is there, under the table.",vn:"Nó ở đó, dưới bàn."},
-    {fr:"Quand est-ce que tu étudies le vietnamien ?",en:"When do you study Vietnamese?",vn:"Bạn học tiếng Việt khi nào?"},
-    {fr:"J'étudie le soir.",en:"I study in the evening.",vn:"Tôi học vào buổi tối."},
-    {fr:"Pourquoi est-ce que tu apprends le vietnamien ?",en:"Why do you study Vietnamese?",vn:"Tại sao bạn học tiếng Việt?"},
-    {fr:"Parce que j'aime le Vietnam, donc je veux apprendre.",en:"Because I like Vietnam, so I want to learn.",vn:"Vì tôi thích Việt Nam nên tôi muốn học."},
-    {fr:"J'étudie ici parce que c'est calme.",en:"I study here because it is quiet here.",vn:"Tôi học ở đây vì ở đây yên tĩnh."},
-    {fr:"Comment est-ce que tu vas à l'école ?",en:"How do you go to school?",vn:"Bạn đi đến trường như thế nào?"},
-    {fr:"J'y vais en moto parce que ma maison est loin.",en:"I go by motorbike because my house is far.",vn:"Tôi đi bằng xe máy vì nhà tôi xa."},
-    {fr:"Comment est-ce que tu apprends le vietnamien ?",en:"How do you learn Vietnamese?",vn:"Bạn học tiếng Việt như thế nào?"},
-    {fr:"J'apprends en écoutant et en parlant chaque jour.",en:"I learn by listening and speaking every day.",vn:"Tôi học bằng cách nghe và nói mỗi ngày."},
-    {fr:"Ça coûte combien ?",en:"How much is this?",vn:"Cái này bao nhiêu tiền?"},
-    {fr:"C'est pas cher, seulement 50 000 dôngs.",en:"This is cheap, only 50,000 VND.",vn:"Cái này rẻ, chỉ 50 nghìn thôi."},
-    {fr:"Tu préfères lequel, celui-ci ou celui-là ?",en:"Which one do you like, this or that?",vn:"Bạn thích cái nào, cái này hay cái đó?"},
-    {fr:"Je préfère celui-ci parce qu'il est plus beau.",en:"I like this one because it is more beautiful.",vn:"Tôi thích cái này vì nó đẹp hơn."},
+    {fr:"Mon ami est ici.",en:"My friend is here.",vn:"Bạn tôi đang ở đây.",alt:["Bạn của tôi đang ở đây"]},
+    {fr:"Qu'est-ce que tu fais là-bas ?",en:"What are you doing there?",vn:"Bạn đang làm gì ở đó?",alt:["Bạn đang làm gì ở kia"]},
+    {fr:"Je suis en train de lire un livre.",en:"I am reading a book.",vn:"Tôi đang đọc sách.",alt:["Tôi đang đọc một cuốn sách","Tôi đang đọc một quyển sách"]},
+    {fr:"Où est ton sac ?",en:"Where is your bag?",vn:"Cái túi của bạn ở đâu?",alt:["Túi của bạn ở đâu","Cái túi của bạn đâu"]},
+    {fr:"Il est là, sous la table.",en:"It is there, under the table.",vn:"Nó ở đó, dưới bàn.",alt:["Nó ở kia, dưới bàn","Nó ở đó, ở dưới bàn","Nó ở đó, dưới cái bàn"]},
+    {fr:"Quand est-ce que tu étudies le vietnamien ?",en:"When do you study Vietnamese?",vn:"Bạn học tiếng Việt khi nào?",alt:["Khi nào bạn học tiếng Việt","Bạn học tiếng Việt lúc nào"]},
+    {fr:"J'étudie le soir.",en:"I study in the evening.",vn:"Tôi học vào buổi tối.",alt:["Tôi học buổi tối","Buổi tối tôi học","Tôi học vào tối"]},
+    {fr:"Pourquoi est-ce que tu apprends le vietnamien ?",en:"Why do you study Vietnamese?",vn:"Tại sao bạn học tiếng Việt?",alt:["Vì sao bạn học tiếng Việt","Sao bạn học tiếng Việt"]},
+    {fr:"Parce que j'aime le Vietnam, donc je veux apprendre.",en:"Because I like Vietnam, so I want to learn.",vn:"Vì tôi thích Việt Nam nên tôi muốn học.",alt:["Vì tôi thích Việt Nam nên muốn học","Bởi vì tôi thích Việt Nam nên tôi muốn học","Tại vì tôi thích Việt Nam nên tôi muốn học"]},
+    {fr:"J'étudie ici parce que c'est calme.",en:"I study here because it is quiet here.",vn:"Tôi học ở đây vì ở đây yên tĩnh.",alt:["Tôi học ở đây bởi vì ở đây yên tĩnh","Tôi học ở đây vì nó yên tĩnh"]},
+    {fr:"Comment est-ce que tu vas à l'école ?",en:"How do you go to school?",vn:"Bạn đi đến trường như thế nào?",alt:["Bạn đi học như thế nào","Bạn đến trường như thế nào","Bạn đi đến trường thế nào","Bạn đi đến trường bằng gì","Bạn đi học bằng gì"]},
+    {fr:"J'y vais en moto parce que ma maison est loin.",en:"I go by motorbike because my house is far.",vn:"Tôi đi bằng xe máy vì nhà tôi xa.",alt:["Tôi đi xe máy vì nhà tôi xa","Tôi đi bằng xe máy vì nhà của tôi xa","Tôi đi bằng xe máy bởi vì nhà tôi xa"]},
+    {fr:"Comment est-ce que tu apprends le vietnamien ?",en:"How do you learn Vietnamese?",vn:"Bạn học tiếng Việt như thế nào?",alt:["Bạn học tiếng Việt thế nào","Bạn học tiếng Việt bằng cách nào"]},
+    {fr:"J'apprends en écoutant et en parlant chaque jour.",en:"I learn by listening and speaking every day.",vn:"Tôi học bằng cách nghe và nói mỗi ngày.",alt:["Tôi học bằng cách nghe và nói hàng ngày"]},
+    {fr:"Ça coûte combien ?",en:"How much is this?",vn:"Cái này bao nhiêu tiền?",alt:["Cái này bao nhiêu","Cái này giá bao nhiêu","Bao nhiêu tiền"]},
+    {fr:"C'est pas cher, seulement 50 000 dôngs.",en:"This is cheap, only 50,000 VND.",vn:"Cái này rẻ, chỉ 50 nghìn thôi.",alt:["Cái này rẻ, chỉ 50 nghìn","Cái này rẻ, chỉ 50k thôi","Cái này rẻ, chỉ 50 ngàn thôi","Cái này rẻ, chỉ 50.000 đồng thôi","Cái này rẻ, chỉ năm mươi nghìn thôi"]},
+    {fr:"Tu préfères lequel, celui-ci ou celui-là ?",en:"Which one do you like, this or that?",vn:"Bạn thích cái nào, cái này hay cái đó?",alt:["Bạn thích cái nào, cái này hay cái kia","Bạn thích cái nào hơn, cái này hay cái đó"]},
+    {fr:"Je préfère celui-ci parce qu'il est plus beau.",en:"I like this one because it is more beautiful.",vn:"Tôi thích cái này vì nó đẹp hơn.",alt:["Tôi thích cái này bởi vì nó đẹp hơn","Tôi thích cái này vì đẹp hơn"]},
     {fr:"Tu veux acheter lequel ?",en:"Which one do you want to buy?",vn:"Bạn muốn mua cái nào?"},
-    {fr:"Je veux acheter celui-là parce qu'il est moins cher.",en:"I want to buy that one because it is cheaper.",vn:"Tôi muốn mua cái kia vì nó rẻ hơn."},
-    {fr:"Tu as déjà rangé ta chambre ?",en:"Have you cleaned your room yet?",vn:"Bạn dọn phòng chưa?"},
-    {fr:"Je l'ai déjà rangée, mais elle est encore un peu en désordre.",en:"I cleaned it already, but the room is still a little messy.",vn:"Tôi dọn rồi, nhưng phòng vẫn hơi bừa bộn."},
-    {fr:"Parce que j'étais très fatigué, je n'ai pas nettoyé soigneusement.",en:"Because I was very tired, I didn't clean carefully.",vn:"Vì tôi rất mệt nên tôi không dọn kỹ."},
-    {fr:"Tu es allé au marché ce matin ?",en:"Did you go to the market this morning yet?",vn:"Sáng nay bạn đi chợ chưa?"},
-    {fr:"J'y suis déjà allé parce qu'il n'y avait plus de nourriture.",en:"I already went because the house ran out of food.",vn:"Tôi đi rồi vì nhà hết thức ăn."},
-    {fr:"J'ai acheté des légumes et de la viande, ensuite j'ai acheté des fruits.",en:"I bought vegetables and meat, and after that I bought fruit.",vn:"Tôi mua rau và thịt, sau đó tôi mua trái cây."},
-    {fr:"Aujourd'hui ce n'est pas cher, mais demain le prix peut remonter.",en:"Today it's not expensive, but tomorrow the price may be high again.",vn:"Hôm nay không đắt, nhưng ngày mai giá có thể lại cao."},
-    {fr:"Hier il a plu, non ?",en:"It rained yesterday, right?",vn:"Hôm qua trời mưa phải không?"},
-    {fr:"Oui, il a beaucoup plu et il y avait du vent fort.",en:"Yes, it rained heavily and it was windy.",vn:"Đúng rồi, trời mưa rất to và gió mạnh."},
-    {fr:"Tu avais pris un imperméable ?",en:"Did you bring a raincoat?",vn:"Bạn có mang áo mưa không?"},
-    {fr:"Non, parce que j'ai oublié, donc j'ai été trempé.",en:"No, because I forgot, so I got completely wet.",vn:"Không, vì tôi quên nên tôi ướt hết."},
-    {fr:"Tu as déjà fait tes devoirs ?",en:"Have you done your homework yet?",vn:"Bạn làm bài tập chưa?"},
-    {fr:"Je les ai faits avant d'aller dormir.",en:"I did it already before going to bed.",vn:"Tôi làm rồi trước khi đi ngủ."},
-    {fr:"Ensuite j'ai regardé la télé, mais je me suis couché tôt.",en:"After that, I watched TV, but I went to sleep early.",vn:"Sau đó tôi xem TV, nhưng tôi ngủ sớm."},
-    {fr:"Tu veux réviser l'ancienne leçon aujourd'hui ?",en:"Do you want to review the old lesson again today?",vn:"Hôm nay bạn có muốn học lại bài cũ không?"},
-    {fr:"Oui, parce que cette leçon est importante, donc je veux la revoir.",en:"Yes, because that lesson is important, so I want to review it.",vn:"Có, vì bài đó quan trọng nên tôi muốn học lại."},
-    {fr:"Aujourd'hui tu es triste ou content ?",en:"Are you sad or happy today?",vn:"Hôm nay bạn buồn hay vui?"},
-    {fr:"Je suis un peu triste parce que j'ai encore oublié ma clé.",en:"I'm a little sad because I forgot my key again.",vn:"Tôi hơi buồn vì tôi lại quên chìa khóa."},
-    {fr:"Tu l'as déjà cherchée ?",en:"Have you looked for it yet?",vn:"Bạn tìm chưa?"},
-    {fr:"J'ai déjà cherché mais je n'ai pas encore trouvé.",en:"I already looked, but I haven't found it yet.",vn:"Tôi tìm rồi nhưng chưa thấy."},
-    {fr:"Ce n'est pas grave, reste calme et cherche encore.",en:"It's okay, stay calm and look again.",vn:"Không sao, bạn bình tĩnh và tìm lại nhé."},
-    {fr:"Demain nous irons voir un film au cinéma.",en:"Tomorrow we will go watch a movie at the theater.",vn:"Ngày mai chúng ta sẽ đi xem phim ở rạp chiếu phim."},
-    {fr:"Je t'enverrai un message.",en:"I will send you a text message.",vn:"Tôi sẽ gửi tin nhắn cho bạn."},
-    {fr:"Tu es important pour moi.",en:"You are important to me.",vn:"Bạn quan trọng với tôi."},
-    {fr:"Je vais réviser ma leçon.",en:"I will review my lesson.",vn:"Tôi sẽ ôn bài của tôi."},
-    {fr:"Ce prix est vraiment trop cher !",en:"This price is way too expensive!",vn:"Giá này đắt quá!"},
+    {fr:"Je veux acheter celui-là parce qu'il est moins cher.",en:"I want to buy that one because it is cheaper.",vn:"Tôi muốn mua cái kia vì nó rẻ hơn.",alt:["Tôi muốn mua cái đó vì nó rẻ hơn","Tôi muốn mua cái kia bởi vì nó rẻ hơn","Tôi muốn mua cái kia vì rẻ hơn"]},
+    {fr:"Tu as déjà rangé ta chambre ?",en:"Have you cleaned your room yet?",vn:"Bạn dọn phòng chưa?",alt:["Bạn dọn phòng của bạn chưa"]},
+    {fr:"Je l'ai déjà rangée, mais elle est encore un peu en désordre.",en:"I cleaned it already, but the room is still a little messy.",vn:"Tôi dọn rồi, nhưng phòng vẫn hơi bừa bộn.",alt:["Tôi dọn rồi, nhưng phòng vẫn còn hơi bừa bộn","Tôi dọn rồi, nhưng phòng vẫn hơi bừa"]},
+    {fr:"Parce que j'étais très fatigué, je n'ai pas nettoyé soigneusement.",en:"Because I was very tired, I didn't clean carefully.",vn:"Vì tôi rất mệt nên tôi không dọn kỹ.",alt:["Vì tôi rất mệt nên không dọn kỹ","Bởi vì tôi rất mệt nên tôi không dọn kỹ"]},
+    {fr:"Tu es allé au marché ce matin ?",en:"Did you go to the market this morning yet?",vn:"Sáng nay bạn đi chợ chưa?",alt:["Bạn đi chợ sáng nay chưa"]},
+    {fr:"J'y suis déjà allé parce qu'il n'y avait plus de nourriture.",en:"I already went because the house ran out of food.",vn:"Tôi đi rồi vì nhà hết thức ăn.",alt:["Tôi đi rồi vì nhà hết đồ ăn","Tôi đi rồi bởi vì nhà hết thức ăn"]},
+    {fr:"J'ai acheté des légumes et de la viande, ensuite j'ai acheté des fruits.",en:"I bought vegetables and meat, and after that I bought fruit.",vn:"Tôi mua rau và thịt, sau đó tôi mua trái cây.",alt:["Tôi mua rau và thịt, sau đó mua trái cây","Tôi mua rau và thịt, sau đó tôi mua hoa quả","Tôi mua rau và thịt, rồi tôi mua trái cây"]},
+    {fr:"Aujourd'hui ce n'est pas cher, mais demain le prix peut remonter.",en:"Today it's not expensive, but tomorrow the price may be high again.",vn:"Hôm nay không đắt, nhưng ngày mai giá có thể lại cao.",alt:["Hôm nay không đắt, nhưng ngày mai giá có thể cao lại","Hôm nay không đắt, nhưng mai giá có thể lại cao"]},
+    {fr:"Hier il a plu, non ?",en:"It rained yesterday, right?",vn:"Hôm qua trời mưa phải không?",alt:["Hôm qua mưa phải không","Hôm qua trời mưa đúng không","Hôm qua trời mưa à"]},
+    {fr:"Oui, il a beaucoup plu et il y avait du vent fort.",en:"Yes, it rained heavily and it was windy.",vn:"Đúng rồi, trời mưa rất to và gió mạnh.",alt:["Đúng rồi, mưa rất to và gió mạnh","Vâng, trời mưa rất to và gió mạnh","Đúng rồi, trời mưa rất to và có gió mạnh"]},
+    {fr:"Tu avais pris un imperméable ?",en:"Did you bring a raincoat?",vn:"Bạn có mang áo mưa không?",alt:["Bạn mang áo mưa không","Bạn có mang theo áo mưa không"]},
+    {fr:"Non, parce que j'ai oublié, donc j'ai été trempé.",en:"No, because I forgot, so I got completely wet.",vn:"Không, vì tôi quên nên tôi ướt hết.",alt:["Không, vì tôi quên nên ướt hết","Không, tôi quên nên tôi ướt hết"]},
+    {fr:"Tu as déjà fait tes devoirs ?",en:"Have you done your homework yet?",vn:"Bạn làm bài tập chưa?",alt:["Bạn làm bài tập về nhà chưa","Bạn làm bài tập của bạn chưa"]},
+    {fr:"Je les ai faits avant d'aller dormir.",en:"I did it already before going to bed.",vn:"Tôi làm rồi trước khi đi ngủ.",alt:["Tôi làm rồi trước khi ngủ"]},
+    {fr:"Ensuite j'ai regardé la télé, mais je me suis couché tôt.",en:"After that, I watched TV, but I went to sleep early.",vn:"Sau đó tôi xem TV, nhưng tôi ngủ sớm.",alt:["Sau đó tôi xem tivi, nhưng tôi ngủ sớm","Sau đó tôi xem ti vi, nhưng tôi ngủ sớm","Sau đó tôi xem TV, nhưng tôi đi ngủ sớm","Sau đó tôi xem TV nhưng ngủ sớm"]},
+    {fr:"Tu veux réviser l'ancienne leçon aujourd'hui ?",en:"Do you want to review the old lesson again today?",vn:"Hôm nay bạn có muốn học lại bài cũ không?",alt:["Hôm nay bạn muốn học lại bài cũ không","Hôm nay bạn có muốn ôn lại bài cũ không","Hôm nay bạn có muốn ôn bài cũ không","Bạn có muốn học lại bài cũ hôm nay không"]},
+    {fr:"Oui, parce que cette leçon est importante, donc je veux la revoir.",en:"Yes, because that lesson is important, so I want to review it.",vn:"Có, vì bài đó quan trọng nên tôi muốn học lại.",alt:["Có, vì bài đó quan trọng nên tôi muốn ôn lại","Có, vì bài học đó quan trọng nên tôi muốn học lại","Vâng, vì bài đó quan trọng nên tôi muốn học lại"]},
+    {fr:"Aujourd'hui tu es triste ou content ?",en:"Are you sad or happy today?",vn:"Hôm nay bạn buồn hay vui?",alt:["Bạn buồn hay vui hôm nay","Hôm nay bạn vui hay buồn"]},
+    {fr:"Je suis un peu triste parce que j'ai encore oublié ma clé.",en:"I'm a little sad because I forgot my key again.",vn:"Tôi hơi buồn vì tôi lại quên chìa khóa.",alt:["Tôi hơi buồn vì lại quên chìa khóa","Tôi hơi buồn vì tôi lại quên chìa khóa của tôi"]},
+    {fr:"Tu l'as déjà cherchée ?",en:"Have you looked for it yet?",vn:"Bạn tìm chưa?",alt:["Bạn tìm nó chưa"]},
+    {fr:"J'ai déjà cherché mais je n'ai pas encore trouvé.",en:"I already looked, but I haven't found it yet.",vn:"Tôi tìm rồi nhưng chưa thấy.",alt:["Tôi tìm rồi nhưng chưa tìm thấy","Tôi tìm rồi nhưng tôi chưa thấy","Tôi tìm rồi nhưng vẫn chưa thấy"]},
+    {fr:"Ce n'est pas grave, reste calme et cherche encore.",en:"It's okay, stay calm and look again.",vn:"Không sao, bạn bình tĩnh và tìm lại nhé.",alt:["Không sao, bình tĩnh và tìm lại","Không sao đâu, bạn bình tĩnh và tìm lại"]},
+    {fr:"Demain nous irons voir un film au cinéma.",en:"Tomorrow we will go watch a movie at the theater.",vn:"Ngày mai chúng ta sẽ đi xem phim ở rạp chiếu phim.",alt:["Ngày mai chúng ta sẽ đi xem phim ở rạp","Mai chúng ta sẽ đi xem phim ở rạp chiếu phim","Ngày mai chúng ta sẽ đi xem phim tại rạp chiếu phim"]},
+    {fr:"Je t'enverrai un message.",en:"I will send you a text message.",vn:"Tôi sẽ gửi tin nhắn cho bạn.",alt:["Tôi sẽ nhắn tin cho bạn","Tôi sẽ gửi cho bạn tin nhắn","Tôi sẽ nhắn cho bạn"]},
+    {fr:"Tu es important pour moi.",en:"You are important to me.",vn:"Bạn quan trọng với tôi.",alt:["Bạn quan trọng đối với tôi"]},
+    {fr:"Je vais réviser ma leçon.",en:"I will review my lesson.",vn:"Tôi sẽ ôn bài của tôi.",alt:["Tôi sẽ ôn bài","Tôi sẽ ôn lại bài của tôi","Tôi sẽ học lại bài của tôi"]},
+    {fr:"Ce prix est vraiment trop cher !",en:"This price is way too expensive!",vn:"Giá này đắt quá!",alt:["Giá này mắc quá","Giá này quá đắt"]},
 ];
 
 /* ── ÉTAT GLOBAL ── */
@@ -1922,6 +1959,8 @@ let lisIdx=0,lisAnswered=false,lisDeck=[];
 let examTimerOn=false,examTimerSec=20,examTimerInterval=null;
 let phraseDeck=[],phraseIdx=0,phraseAnswered=false;
 let structDeck=[],structIdx=0,structAnswered=false,structPicked=[];
+let structMode='write',structRule=null,structMiss=false;
+try{structMode=localStorage.getItem('viet_struct_mode')||'write';}catch{}
 const BATCH=4;
 
 /* ── AUDIO ── */
@@ -2049,7 +2088,7 @@ function setTab(btn){
     else if(isTons)renderTons();
     else if(isPat)renderPat();
     else if(isListen)renderListen();
-    else if(isStruct){structDeck=shuf([...STRUCT_DRILLS]);structIdx=0;renderStruct();}
+    else if(isStruct){structRule=null;structDeck=structFresh();structIdx=0;renderStruct();}
     else if(isExam)renderExamSetup();
     else{okN=koN=idx=0;answered=false;pMat=new Set();sL=sR=-1;sessErr=new Set();updScores();document.getElementById('ringFill').style.strokeDashoffset=364;showCard();updSRSStat();}
 }
@@ -2067,7 +2106,7 @@ function reset(){
     else if(mainTab==='tons')renderTons();
     else if(mainTab==='patterns'){patIdx=0;patSlot=0;renderPat();}
     else if(mainTab==='listen'){lisIdx=0;lisDeck=buildDeck();renderListen();}
-    else if(mainTab==='structure'){structDeck=shuf([...STRUCT_DRILLS]);structIdx=0;renderStruct();}
+    else if(mainTab==='structure'){structDeck=structFresh();structIdx=0;renderStruct();}
     else if(mainTab==='exercices'&&exT==='phrases'){phraseDeck=shuf([...sentences]);phraseIdx=0;phraseAnswered=false;renderPhrase();}
     else{okN=koN=idx=0;answered=false;pMat=new Set();sL=sR=-1;sessErr=new Set();updScores();document.getElementById('ringFill').style.strokeDashoffset=364;showCard();updSRSStat();}
 }
@@ -2226,14 +2265,79 @@ function renderE(){
     else setTimeout(()=>document.getElementById('ans').focus(),80);
 }
 function normIn(s){return s.normalize('NFC').toLowerCase().replace(/['']/g,"'").replace(/[!?.,…]/g,'').replace(/\s+/g,' ').trim();}
+/* ── RÉPONSES ÉQUIVALENTES ──
+   Une traduction a plusieurs bonnes réponses : tôi / mình, marqueur de temps
+   facultatif, « a / b » dans les données, précision entre parenthèses…
+   judge() → 0 faux · 1 juste · 2 juste dans une formulation plus libre. */
+const VN_ME=['tôi','mình','tớ'],VN_YOU=['bạn','cậu'],VN_KIN=['em','anh','chị'];
+const VN_NUM={'1':'một','2':'hai','3':'ba','4':'bốn','5':'năm','6':'sáu','7':'bảy','8':'tám','9':'chín','10':'mười'};
+const VN_END=['nhé','nha','ạ'],VN_OPT=['đang','sẽ','đã','thì'],VN_NEG={'hông':'không','hổng':'không','ko':'không'};
+function canonVn(s,en,loose){
+    const e=' '+(en||'').toLowerCase().replace(/[^a-z' ]/g,' ')+' ';
+    const p1=/ (i|i'm|i'd|i'll|i've|me|my|mine) /.test(e),p2=/ (you|your|yours|you're) /.test(e);
+    let t=normIn(s).replace(/cám ơn/g,'cảm ơn').split(' ');
+    // Une carte qui enseigne la nuance (« man → woman », « including listener ») garde ses pronoms.
+    const kin=t.length>1&&!/\(/.test(en||'');
+    if(t.length>2)t=t.join(' ').replace(/chúng ta/g,'chúng tôi').split(' ');
+    if(t.length>1)t=t.map(w=>VN_NEG[w]||w);
+    t=t.map(w=>VN_NUM[w]||w).map(w=>VN_ME.includes(w)?'tôi':VN_YOU.includes(w)?'bạn':
+        kin&&VN_KIN.includes(w)?(p1&&!p2?'tôi':p2&&!p1?'bạn':w):w);
+    while(t.length>1&&VN_END.includes(t[t.length-1]))t.pop();
+    if(loose&&t.length>2){
+        const k=t.filter(w=>!VN_OPT.includes(w));
+        if(k.length)t=k;
+        return t.join(' ').replace(/cái gì/g,'gì').replace(/tên là/g,'tên');
+    }
+    return t.join(' ');
+}
+function canonEn(s){
+    return normIn(s).replace(/\b(can't|cannot)\b/g,'can not').replace(/\bwon't\b/g,'will not')
+        .replace(/\bi'm\b/g,'i am').replace(/\b(\w+)'s\b/g,'$1 is').replace(/n't\b/g,' not')
+        .replace(/'re\b/g,' are').replace(/'ve\b/g,' have').replace(/'ll\b/g,' will').replace(/'d\b/g,' would')
+        .replace(/\bokay\b/g,'ok').replace(/^to /,'').replace(/\b(a|an|the) /g,'').replace(/\s+/g,' ').trim();
+}
+function splitAlts(a){
+    const base=a.replace(/\s*\([^)]*\)/g,'').trim();
+    return [...new Set([a,base,...base.split(/\s+\/\s+/)])].filter(Boolean);
+}
+function judge(user,c,dir,pool){
+    const toVn=dir==='en-vn',k=toVn?'vn':'en',qk=toVn?'en':'vn';
+    const src=[c,...(pool||[]).filter(x=>x!==c&&normIn(x[qk])===normIn(c[qk]))];
+    const refs=src.flatMap(x=>[x[k],...(toVn&&x.alt||[])]).flatMap(splitAlts);
+    const f=toVn?(s,l)=>canonVn(s,c.en,l):s=>canonEn(s);
+    const u=f(user,false);
+    if(refs.some(r=>f(r,false)===u))return 1;
+    if(toVn){const ul=f(user,true);if(refs.some(r=>f(r,true)===ul))return 2;}
+    return 0;
+}
+function fbOk(fb,user,ref,lvl){
+    if(normIn(user)===normIn(ref)){fb.textContent='Correct !';return;}
+    fb.innerHTML=(lvl===2?'Accepté':'Correct !')+' — dans l\'app : <strong>'+ref+'</strong>';
+}
+const OVR=fn=>' <button class="fb-ovr" onclick="'+fn+'()">J\'avais bon</button>';
+let ovrPrev=0;
+function ovrOk(){
+    const c=deck[idx],fb=document.getElementById('fb');
+    koN--;okN++;sessErr.delete(wid(c));
+    const d=lSRS();d[wid(c)]={...d[wid(c)],score:Math.min(ovrPrev+1,5)};sSRS(d);
+    document.getElementById('ans').className='ans-input ok';
+    fb.className='fb ok';fb.innerHTML='Compté juste — dans l\'app : <strong>'+A(c)+'</strong>';
+    updScores();updMast(c);
+}
+function ovrPhrase(){
+    const s=phraseDeck[phraseIdx],fb=document.getElementById('phraseFb');
+    document.getElementById('phraseAns').className='ans-input ok';
+    fb.className='fb ok';fb.innerHTML='Compté juste — dans l\'app : <strong>'+(mode==='en-vn'?s.vn:s.en)+'</strong>';
+}
 function validate(){
     if(answered){idx++;showCard();return;}
     const inp=document.getElementById('ans'),user=normIn(inp.value);
     if(!user)return;
-    const c=deck[idx],cor=normIn(A(c)),ok=user===cor;
-    answered=true;
-    if(ok){okN++;inp.className='ans-input ok';const fb=document.getElementById('fb');fb.className='fb ok';fb.textContent='Correct !';}
-    else{koN++;inp.className='ans-input ko';const fb=document.getElementById('fb');fb.className='fb ko';fb.innerHTML='Raté — <strong>'+A(c)+'</strong>';sessErr.add(wid(c));}
+    const c=deck[idx],lvl=judge(inp.value,c,mode,vocab),ok=lvl>0;
+    answered=true;ovrPrev=getScore(c);
+    const fb=document.getElementById('fb');
+    if(ok){okN++;inp.className='ans-input ok';fb.className='fb ok';fbOk(fb,inp.value,A(c),lvl);}
+    else{koN++;inp.className='ans-input ko';fb.className='fb ko';fb.innerHTML='Raté — <strong>'+A(c)+'</strong>'+OVR('ovrOk');sessErr.add(wid(c));}
     updScore(c,ok);updScores();updMast(c);
     document.getElementById('valTxt').textContent='Suivant';
     document.getElementById('valIco').querySelector('use').setAttribute('href','#i-arrow-r');
@@ -2251,7 +2355,7 @@ function renderQ(){
     updProg(idx,deck.length);updMast(c);
     if(mode==='vn-en')setTimeout(()=>speak(c.vn),200);
     const cor=A(c);
-    const pool=vocab.filter(v=>A(v).trim().toLowerCase()!==cor.trim().toLowerCase());
+    const pool=vocab.filter(v=>A(v).trim().toLowerCase()!==cor.trim().toLowerCase()&&normIn(Q(v))!==normIn(Q(c)));
     const choices=shuf([cor,...shuf([...pool]).slice(0,3).map(v=>A(v))]);
     const g=document.getElementById('qGrid');g.innerHTML='';
     choices.forEach(ch=>{const b=document.createElement('button');b.className='qb';b.textContent=ch;b.onclick=()=>ansQ(ch,cor,c);g.appendChild(b);});
@@ -2375,7 +2479,7 @@ function renderExamQ(){
     const c=examDeck[examIdx];
     const q=examDir==='en-vn'?c.en:c.vn;
     const correct=examDir==='en-vn'?c.vn:c.en;
-    const wrongs=shuf([...vocab].filter(v=>v!==c)).slice(0,3).map(v=>examDir==='en-vn'?v.vn:v.en);
+    const wrongs=shuf(vocab.filter(v=>normIn(v.en)!==normIn(c.en)&&normIn(v.vn)!==normIn(c.vn))).slice(0,3).map(v=>examDir==='en-vn'?v.vn:v.en);
     const choices=shuf([correct,...wrongs]);
     document.getElementById('examCounter').textContent=`Question ${examIdx+1} / ${examDeck.length}`;
     updProg(examIdx+1,examDeck.length);
@@ -2655,7 +2759,8 @@ function patNext(){
 const STRUCT_RULES={
     svo:{tag:"Ordre de base",tip:"Comme en français : Sujet + Verbe + Objet."},
     adj:{tag:"Adjectif = verbe",tip:"Pas de « être » devant un adjectif : « Tôi mệt » = littéralement « Je fatigué »."},
-    neg:{tag:"Négation",tip:"« không » se place AVANT le verbe ou l'adjectif, jamais après."},
+    neg:{tag:"Négation",tip:"« không » se place AVANT le verbe ou l'adjectif, jamais après. Devant un NOM : « không phải (là) ». « chưa » = pas encore.",
+      oral:"Dans la vraie vie : « tôi » sonne formel — entre amis on dit « mình », et « em / anh / chị » selon l'âge de la personne en face. Le sujet saute souvent (« Không hiểu. »). « đâu » en fin de phrase appuie le « pas » (« Không đắt đâu »). Dans le Sud, « không » devient souvent « hông »."},
     time:{tag:"Marqueur temporel",tip:"« đã / đang / sẽ » (passé / présent / futur) se placent juste AVANT le verbe."},
     yn:{tag:"Question oui/non",tip:"« có ... không ? » encadre le verbe ou l'adjectif."},
     wh:{tag:"Question ouverte",tip:"Le mot interrogatif (gì, đâu, bao nhiêu...) reste À LA PLACE de la réponse — jamais déplacé en tête comme en français."},
@@ -2675,9 +2780,9 @@ const STRUCT_DRILLS=[
     {chunks:["Tôi","mệt"],fr:"Je suis fatigué.",en:"I am tired.",rule:'adj'},
     {chunks:["Cà phê","nóng"],fr:"Le café est chaud.",en:"The coffee is hot.",rule:'adj'},
     {chunks:["Cái này","đẹp"],fr:"C'est beau.",en:"This is beautiful.",rule:'adj'},
-    {chunks:["Tôi","không","hiểu"],fr:"Je ne comprends pas.",en:"I don't understand.",rule:'neg'},
-    {chunks:["Tôi","không","biết"],fr:"Je ne sais pas.",en:"I don't know.",rule:'neg'},
-    {chunks:["Cái này","không","đắt"],fr:"Ce n'est pas cher.",en:"This is not expensive.",rule:'neg'},
+    {say:"Mình không hiểu.",chunks:["Tôi","không","hiểu"],fr:"Je ne comprends pas.",en:"I don't understand.",rule:'neg'},
+    {say:"Không biết nữa.",note:"« nữa » adoucit : « j'en sais rien »",chunks:["Tôi","không","biết"],fr:"Je ne sais pas.",en:"I don't know.",rule:'neg'},
+    {say:"Cái này không đắt đâu.",alt:["Cái này không mắc"],chunks:["Cái này","không","đắt"],fr:"Ce n'est pas cher.",en:"This is not expensive.",rule:'neg'},
     {chunks:["Tôi","đang","học"],fr:"Je suis en train d'étudier.",en:"I am studying.",rule:'time'},
     {chunks:["Tôi","sẽ","đi"],fr:"Je vais partir.",en:"I will go.",rule:'time'},
     {chunks:["Tôi","đã","ăn","rồi"],fr:"J'ai déjà mangé.",en:"I already ate.",rule:'time'},
@@ -2734,11 +2839,33 @@ const STRUCT_DRILLS=[
     {chunks:["Phở","này","ngon","quá"],fr:"Ce phở est trop bon.",en:"This pho is so delicious!",rule:'adj'},
     {chunks:["Hôm nay","trời","nóng"],fr:"Aujourd'hui il fait chaud.",en:"Today the weather is hot.",rule:'adj'},
     {chunks:["Phòng","này","hơi","nhỏ"],fr:"Cette chambre est un peu petite.",en:"This room is a little small.",rule:'adj'},
-    {chunks:["Tôi","không","muốn","đi"],fr:"Je ne veux pas partir.",en:"I don't want to go.",rule:'neg'},
-    {chunks:["Tôi","không","mệt"],fr:"Je ne suis pas fatigué.",en:"I am not tired.",rule:'neg'},
-    {chunks:["Tôi","không phải là","giáo viên"],fr:"Je ne suis pas professeur.",en:"I am not a teacher.",rule:'neg'},
-    {chunks:["Tôi","chưa","ăn"],fr:"Je n'ai pas encore mangé.",en:"I haven't eaten yet.",rule:'neg'},
-    {chunks:["Cái này","không phải là","túi","của tôi"],fr:"Ce n'est pas mon sac.",en:"This is not my bag.",rule:'neg'},
+    {say:"Mình không muốn đi đâu.",chunks:["Tôi","không","muốn","đi"],fr:"Je ne veux pas partir.",en:"I don't want to go.",rule:'neg'},
+    {say:"Không mệt đâu.",chunks:["Tôi","không","mệt"],fr:"Je ne suis pas fatigué.",en:"I am not tired.",rule:'neg'},
+    {say:"Mình không phải giáo viên.",note:"« là » saute presque toujours à l'oral",chunks:["Tôi","không phải là","giáo viên"],fr:"Je ne suis pas professeur.",en:"I am not a teacher.",rule:'neg'},
+    {say:"Mình chưa ăn.",alt:["Tôi chưa ăn cơm"],chunks:["Tôi","chưa","ăn"],fr:"Je n'ai pas encore mangé.",en:"I haven't eaten yet.",rule:'neg'},
+    {say:"Cái này không phải túi của mình.",alt:["Đây không phải là túi của tôi"],chunks:["Cái này","không phải là","túi","của tôi"],fr:"Ce n'est pas mon sac.",en:"This is not my bag.",rule:'neg'},
+ /* ── Négation, série écrite (29/12) : không + verbe / adjectif · không có · không phải là · chưa · không … nữa ── */
+ {chunks:["Tôi","không","thích","cà phê"],fr:"Je n'aime pas le café.",en:"I don't like coffee.",rule:'neg',say:"Mình không thích cà phê."},
+ {chunks:["Tôi","không","ăn","thịt"],fr:"Je ne mange pas de viande.",en:"I don't eat meat.",rule:'neg',say:"Mình không ăn thịt."},
+ {chunks:["Tôi","không","ăn","cay"],fr:"Je ne mange pas épicé.",en:"I don't eat spicy food.",rule:'neg',say:"Mình không ăn cay được.",note:"« … được » à la fin = « je ne peux pas »",alt:["Tôi không ăn được cay","Tôi không ăn đồ cay"]},
+ {chunks:["Tôi","không","uống","bia"],fr:"Je ne bois pas de bière.",en:"I don't drink beer.",rule:'neg',say:"Mình không uống bia."},
+ {chunks:["Tôi","không","nhớ"],fr:"Je ne me souviens pas.",en:"I don't remember.",rule:'neg',say:"Mình không nhớ nữa."},
+ {chunks:["Tôi","không","cần","túi"],fr:"Je n'ai pas besoin de sac.",en:"I don't need a bag.",rule:'neg',say:"Không cần túi đâu.",note:"À la caisse : sans sujet, avec « đâu »",alt:["Tôi không cần cái túi"]},
+ {chunks:["Tôi","không","có","tiền mặt"],fr:"Je n'ai pas d'espèces.",en:"I don't have cash.",rule:'neg',say:"Mình không có tiền mặt."},
+ {chunks:["Tôi","không","có","thời gian"],fr:"Je n'ai pas le temps.",en:"I don't have time.",rule:'neg',say:"Mình không có thời gian."},
+ {chunks:["Hôm nay","tôi","không","rảnh"],fr:"Aujourd'hui je ne suis pas libre.",en:"Today I'm not free.",rule:'neg',say:"Hôm nay mình không rảnh.",alt:["Tôi không rảnh hôm nay","Hôm nay tôi bận"]},
+ {chunks:["Hôm nay","tôi","không","đi làm"],fr:"Aujourd'hui je ne vais pas travailler.",en:"Today I'm not going to work.",rule:'neg',say:"Hôm nay mình không đi làm.",alt:["Tôi không đi làm hôm nay"]},
+ {chunks:["Hôm qua","tôi","không","đi học"],fr:"Hier je ne suis pas allé en cours.",en:"Yesterday I didn't go to class.",rule:'neg',say:"Hôm qua mình không đi học.",alt:["Tôi không đi học hôm qua","Hôm qua tôi đã không đi học"]},
+ {chunks:["Cái này","không","ngon"],fr:"Ce n'est pas bon.",en:"This is not tasty.",rule:'neg',say:"Cái này không ngon lắm.",note:"« không … lắm » = « pas terrible », plus poli que « không ngon » tout court",alt:["Món này không ngon"]},
+ {chunks:["Nhà","tôi","không","xa"],fr:"Ma maison n'est pas loin.",en:"My house is not far.",rule:'neg',say:"Nhà mình không xa đâu.",alt:["Nhà của tôi không xa"]},
+ {chunks:["Tôi","không","đói"],fr:"Je n'ai pas faim.",en:"I'm not hungry.",rule:'neg',say:"Mình không đói."},
+ {chunks:["Tôi","không phải là","sinh viên"],fr:"Je ne suis pas étudiant.",en:"I am not a student.",rule:'neg',say:"Mình không phải sinh viên."},
+ {chunks:["Tôi","không phải là","người","Việt"],fr:"Je ne suis pas vietnamien.",en:"I am not Vietnamese.",rule:'neg',say:"Mình không phải người Việt.",alt:["Tôi không phải là người Việt Nam"]},
+ {chunks:["Đây","không phải là","cà phê","của tôi"],fr:"Ce n'est pas mon café.",en:"This is not my coffee.",rule:'neg',say:"Đây không phải cà phê của mình.",alt:["Cái này không phải là cà phê của tôi"]},
+ {chunks:["Tôi","chưa","hiểu"],fr:"Je ne comprends pas encore.",en:"I don't understand yet.",rule:'neg',say:"Mình chưa hiểu."},
+ {chunks:["Tôi","chưa","biết"],fr:"Je ne sais pas encore.",en:"I don't know yet.",rule:'neg',say:"Mình chưa biết nữa."},
+ {chunks:["Tôi","nói","tiếng Việt","chưa","giỏi"],fr:"Je ne parle pas encore bien vietnamien.",en:"I don't speak Vietnamese well yet.",rule:'neg',say:"Mình nói tiếng Việt chưa giỏi lắm.",note:"La phrase à sortir quand on te complimente",alt:["Tôi nói tiếng Việt không giỏi","Tôi chưa nói giỏi tiếng Việt","Tôi nói tiếng Việt chưa tốt"]},
+ {chunks:["Tôi","không","muốn","ăn","nữa"],fr:"Je ne veux plus manger.",en:"I don't want to eat anymore.",rule:'neg',say:"Mình không muốn ăn nữa.",note:"« không … nữa » = « ne … plus »"},
     {chunks:["Tôi","đang","làm việc"],fr:"Je suis en train de travailler.",en:"I am working.",rule:'time'},
     {chunks:["Ngày mai","tôi","sẽ","gọi","cho bạn"],fr:"Demain je t'appellerai.",en:"Tomorrow I will call you.",rule:'time'},
     {chunks:["Tôi","đã","gặp","cô ấy"],fr:"J'ai rencontré cette femme.",en:"I met her.",rule:'time'},
@@ -2782,9 +2909,21 @@ function renderStruct(){
     ['card','fb','secE','secQ','secP','secF','secPron','secExam','secPhrase','secTons','secPat','secListen','secCours','end'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none';});
     const endEl=document.getElementById('end');if(endEl)endEl.classList.remove('show');
     document.getElementById('secStruct').style.display='';
-    if(structIdx>=structDeck.length){structIdx=0;structDeck=shuf([...STRUCT_DRILLS]);}
+    if(structIdx>=structDeck.length){structIdx=0;structDeck=structFresh();}
     const d=structDeck[structIdx];
-    structAnswered=false;structPicked=[];
+    structAnswered=false;structPicked=[];structMiss=false;
+    const w=structMode==='write',sel=document.getElementById('structRuleSel');
+    if(!sel.options.length)sel.innerHTML='<option value="">Toutes les règles</option>'+Object.keys(STRUCT_RULES).map(k=>'<option value="'+k+'">'+STRUCT_RULES[k].tag+' ('+STRUCT_DRILLS.filter(x=>x.rule===k).length+')</option>').join('');
+    sel.value=structRule||'';
+    document.getElementById('structModeW').classList.toggle('active',w);
+    document.getElementById('structModeB').classList.toggle('active',!w);
+    document.getElementById('structLabel').textContent=w?'Écris la phrase en vietnamien':'Reconstruis la phrase dans le bon ordre';
+    document.getElementById('structHelp').textContent=w?'Écris sans aide · la correction te montre le mot qui cloche et la règle':"Touche les blocs dans l'ordre vietnamien · touche un bloc placé pour le retirer";
+    document.getElementById('structSlots').style.display=document.getElementById('structBank').style.display=w?'none':'';
+    document.getElementById('structWrite').style.display=w?'':'none';
+    const inp=document.getElementById('structAns');inp.value='';inp.className='ans-input';
+    document.getElementById('tRow5').className='t-row';
+    if(w)setTimeout(()=>inp.focus(),80);
     const rule=STRUCT_RULES[d.rule];
     document.getElementById('structTag').textContent=rule.tag;
     document.getElementById('structFr').textContent=d.en||d.fr;
@@ -2829,29 +2968,104 @@ function structUnpick(pos){
     structPicked.splice(pos,1);
     structRenderBank();structRenderSlots();
 }
+function structFresh(){const d=structRule?STRUCT_DRILLS.filter(x=>x.rule===structRule):STRUCT_DRILLS;return shuf([...(d.length?d:STRUCT_DRILLS)]);}
+function setStructMode(m){structMode=m;try{localStorage.setItem('viet_struct_mode',m);}catch{}renderStruct();}
+function setStructRule(r){structRule=STRUCT_RULES[r]?r:null;structDeck=structFresh();structIdx=0;renderStruct();}
+/* Toutes les formes justes d'un exercice : la phrase, ses variantes, la forme orale,
+   le sujet « je » omis, « là » omis après « không phải », « đâu » d'insistance. */
+function structRefs(d){
+    const base=structVn(d),out=[base,...(d.alt||[]),...(d.say?[d.say]:[])];
+    const loose=[];
+    out.slice().forEach(s=>{
+        if(/không phải là /i.test(s))out.push(s.replace(/không phải là /i,'không phải '));
+    });
+    out.slice().forEach(s=>{
+        const t=normIn(s).split(' ');
+        if(t.length>2&&VN_ME.includes(t[0]))loose.push(t.slice(1).join(' '));
+        if(!d.q&&/(^| )(không|chưa)( |$)/.test(normIn(s))&&t[t.length-1]!=='đâu')loose.push(normIn(s)+' đâu');
+    });
+    return {strict:out,loose};
+}
+const noTone=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
+const escH=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const tokKey=w=>VN_NUM[w]||(VN_ME.includes(w)?'tôi':VN_YOU.includes(w)?'bạn':VN_NEG[w]||w);
+function lcsMark(a,b){
+    const n=a.length,m=b.length,T=Array.from({length:n+1},()=>Array(m+1).fill(0));
+    for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)T[i][j]=a[i]===b[j]?T[i+1][j+1]+1:Math.max(T[i+1][j],T[i][j+1]);
+    const A=a.map(()=>false),B=b.map(()=>false);let i=0,j=0;
+    while(i<n&&j<m){if(a[i]===b[j]){A[i]=B[j]=true;i++;j++;}else if(T[i+1][j]>=T[i][j+1])i++;else j++;}
+    return [A,B,T[0][0]];
+}
+/* Où est la faute : mots en trop barrés, mots manquants soulignés, et la nature de l'erreur. */
+function structDiag(user,refs){
+    const u=normIn(user).split(' '),ku=u.map(tokKey);
+    let best=null;
+    refs.forEach(ref=>{const r=normIn(ref).split(' '),m=lcsMark(ku,r.map(tokKey));const sc=m[2]*2-r.length;if(!best||sc>best.sc)best={r,m,sc};});
+    const r=best.r,[U,R]=best.m,kr=r.map(tokKey);
+    let why;
+    if([...ku].sort().join(' ')===[...kr].sort().join(' '))why='Bons mots, mauvais ordre.';
+    else if(noTone(ku.join(' '))===noTone(kr.join(' ')))why='Bons mots — ce sont les accents / les tons qui clochent.';
+    else{
+        const miss=r.filter((x,i)=>!R[i]),extra=u.filter((x,i)=>!U[i]);
+        why=[miss.length?'Il manque : '+miss.join(', '):'',extra.length?'En trop ou faux : '+extra.join(', '):''].filter(Boolean).join(' · ');
+    }
+    return {why,html:'<div><span class="lbl">Toi</span>'+u.map((x,i)=>U[i]?escH(x):'<s>'+escH(x)+'</s>').join(' ')+'</div>'+
+        '<div><span class="lbl">Juste</span>'+r.map((x,i)=>R[i]?escH(x):'<u>'+escH(x)+'</u>').join(' ')+'</div>'};
+}
+function structJudge(user,d){
+    const {strict,loose}=structRefs(d),f=(s,l)=>canonVn(s,d.en,l),u=f(user,false);
+    if(strict.some(r=>f(r,false)===u))return 1;
+    const ul=f(user,true);
+    if(strict.some(r=>f(r,true)===ul)||loose.some(r=>f(r,false)===u||f(r,true)===ul))return 2;
+    return 0;
+}
+function structOvr(){
+    structMiss=false;
+    const v=document.getElementById('structVerdict');
+    v.textContent='Compté juste';v.className='pron-verdict ok';
+    document.getElementById('structAns').className='ans-input ok';
+    document.getElementById('structDiff').innerHTML='';
+}
 function structClear(){
+    if(structMode==='write'){if(!structAnswered){const i=document.getElementById('structAns');i.value='';i.focus();}return;}
     if(structAnswered)return;
     structPicked=[];
     structRenderBank();structRenderSlots();
 }
 function structCheck(){
     if(structAnswered){structNext();return;}
-    const d=structDeck[structIdx];
-    if(!structPicked.length)return;
+    const d=structDeck[structIdx],w=structMode==='write',inp=document.getElementById('structAns');
+    if(w?!normIn(inp.value):!structPicked.length)return;
     structAnswered=true;
     document.getElementById('structCheckBtn').disabled=true;
-    const ok=structPicked.length===d.chunks.length&&structPicked.every((v,i)=>v===i);
-    const v=document.getElementById('structVerdict');
-    v.textContent=ok?'Bon ordre !':'Pas le bon ordre — voici la phrase :';
+    const lvl=w?structJudge(inp.value,d):(structPicked.length===d.chunks.length&&structPicked.every((v,i)=>v===i)?1:0),ok=lvl>0;
+    const v=document.getElementById('structVerdict'),df=document.getElementById('structDiff');
+    structMiss=!ok;df.innerHTML='';
+    if(w){
+        inp.className='ans-input '+(ok?'ok':'ko');
+        if(ok)v.textContent=lvl===2?'Accepté — autre formulation, juste à l\'oral. Version du cours :':(normIn(inp.value)===normIn(structVn(d))?'Juste !':'Juste ! Version du cours :');
+        else{
+            const g=structDiag(inp.value,structRefs(d).strict);
+            v.innerHTML=g.why+OVR('structOvr');df.innerHTML=g.html;
+        }
+    } else v.textContent=ok?'Bon ordre !':'Pas le bon ordre — voici la phrase :';
     v.className='pron-verdict '+(ok?'ok':'ko');
+    const rule=STRUCT_RULES[d.rule],say=document.getElementById('structSay');
+    say.style.display=d.say||rule.oral?'':'none';say.dataset.vn=d.say||'';
+    say.innerHTML=(d.say?'<span class="lbl" style="font-size:.66rem;font-weight:700;color:var(--ok)">À L\'ORAL</span> <b>'+d.say+'</b>'+(d.note?'<br>'+d.note:''):'')+
+        (rule.oral?(d.say?'<br>':'')+'<span style="color:var(--muted)">'+rule.oral+'</span>':'');
     document.getElementById('structFullVn').textContent=structVn(d);
     document.getElementById('structRuleTip').innerHTML='<strong>'+STRUCT_RULES[d.rule].tag+'</strong> — '+STRUCT_RULES[d.rule].tip;
     document.getElementById('structReveal').style.display='';
+    // Téléphone : fermer le clavier et amener la correction à l'écran.
+    if(w){inp.blur();setTimeout(()=>document.getElementById('structReveal').scrollIntoView({behavior:'smooth',block:'center'}),120);}
     speak(structVn(d));
 }
 function structNext(){
+    // Une phrase ratée revient trois cartes plus loin : c'est la faute qui apprend.
+    if(structMiss&&structAnswered){const d=structDeck[structIdx];structDeck.splice(Math.min(structIdx+4,structDeck.length),0,d);}
     structIdx++;
-    if(structIdx>=structDeck.length){structIdx=0;structDeck=shuf([...STRUCT_DRILLS]);}
+    if(structIdx>=structDeck.length){structIdx=0;structDeck=structFresh();}
     renderStruct();
 }
 
@@ -2992,13 +3206,13 @@ function validatePhrase(){
     if(!user)return;
     const s=phraseDeck[phraseIdx];
     const cor=mode==='en-vn'?s.vn:s.en;
-    const ok=user===normPhrase(cor);
+    const lvl=judge(inp.value,s,mode,sentences),ok=lvl>0;
     phraseAnswered=true;
     const fb=document.getElementById('phraseFb');
     if(ok){
-        inp.className='ans-input ok';fb.className='fb ok';fb.textContent='Parfait !';
+        inp.className='ans-input ok';fb.className='fb ok';fbOk(fb,inp.value,cor,lvl);
     } else {
-        inp.className='ans-input ko';fb.className='fb ko';fb.innerHTML='Correct : <strong>'+cor+'</strong>';
+        inp.className='ans-input ko';fb.className='fb ko';fb.innerHTML='Correct : <strong>'+cor+'</strong>'+OVR('ovrPhrase');
     }
     document.getElementById('phrasValTxt').textContent='Suivant';
     document.getElementById('phrasValIco').querySelector('use').setAttribute('href','#i-arrow-r');
@@ -3193,7 +3407,7 @@ ${P("very good","rất tốt")}${P("too expensive","đắt quá")}${P("a little 
 <p><span class="v">rất</span> and <span class="v">hơi</span> come before. <span class="v">quá</span> and <span class="v">lắm</span> come after — they carry emotion.</p>
 `},
 
-{sec:'Grammar',ord:20,title:"Negation",sub:"không · chưa · không phải là",drills:[['neg',"Build negative sentences"]],html:`
+{sec:'Grammar',ord:20,title:"Negation",sub:"không · chưa · không phải là",drills:[['neg',"Write negative sentences"]],html:`
 <h4>The rule</h4>
 <div class="les-rule"><b>không</b> goes right BEFORE the verb or the adjective. Never after.</div>
 ${P("I don't understand.","Tôi không hiểu.")}${P("I don't know.","Tôi không biết.")}${P("This is not expensive.","Cái này không đắt.")}${P("I am not tired.","Tôi không mệt.")}${P("I don't want to go.","Tôi không muốn đi.")}
@@ -3213,6 +3427,10 @@ ${P("I am not a teacher.","Tôi không phải là giáo viên.")}${P("This is no
 <h4>chưa = not yet</h4>
 <div class="les-rule">Before the verb = <b>not yet</b>. At the end = <b>"…yet?"</b> (a question).</div>
 ${P("I haven't eaten yet.","Tôi chưa ăn.")}${P("Have you eaten yet?","Bạn ăn cơm chưa?")}${P("I looked but I haven't found it yet.","Tôi tìm rồi nhưng chưa thấy.")}
+
+<h4>How people actually say it</h4>
+<div class="les-rule"><b>tôi</b> sounds formal. With friends say <b>mình</b>; with someone older or younger, <b>em / anh / chị</b>. The subject is often dropped, <b>là</b> disappears after không phải, and <b>đâu</b> at the end stresses the "not".</div>
+${P("I don't know. (dunno)","Không biết nữa.")}${P("It's not expensive, really.","Không đắt đâu.")}${P("I'm not a teacher.","Mình không phải giáo viên.")}${P("I don't need a bag.","Không cần túi đâu.")}${P("I don't speak Vietnamese well yet.","Mình nói tiếng Việt chưa giỏi lắm.")}
 `},
 
 {sec:'Grammar',ord:30,title:"Tenses",sub:"đã · đang · sẽ · rồi",drills:[['time',"Build sentences with tense"],['done',"Already / not yet"]],html:`
@@ -3404,8 +3622,7 @@ function backLessons(){lesIdx=-1;renderCours();window.scrollTo({top:0});}
 function drillRule(r){
     const btn=document.querySelector('[data-tab="structure"]');
     if(btn)setTab(btn);
-    const d=STRUCT_DRILLS.filter(x=>x.rule===r);
-    if(d.length){structDeck=shuf(d);structIdx=0;renderStruct();}
+    setStructRule(r);
     window.scrollTo({top:0});
 }
 function renderCours(){
@@ -3644,6 +3861,7 @@ initAudio();initStreak();initCatCounts();buildGuide();updSRSStat();initIosHint()
 deck=buildDeck();showCard();
 initSwipe();
 buildKB('vRow2','tRow2','phraseAns');
+buildKB('vRow5','tRow5','structAns');
 checkURLImport();
 document.getElementById('stats').addEventListener('click',e=>{if(e.target===document.getElementById('stats'))closeStats();});
 

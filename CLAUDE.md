@@ -34,7 +34,7 @@ Tout est dans `index.html` (~1950 lignes). Structure interne :
    - **Sync** : `buildSyncURL()`, `syncProg()`, `checkURLImport()`, `exportData()`, `importData()`
    - **Stats** : `openStats()`, `updSRSStat()`, `statMsg()`
 
-`sw.js` — Service Worker cache-first, version actuelle : **v38**. À bumper à chaque déploiement touchant des assets.
+`sw.js` — Service Worker cache-first, version actuelle : **v39**. À bumper à chaque déploiement touchant des assets.
 
 ---
 
@@ -45,6 +45,8 @@ Chaque déploiement → incrémenter `const CACHE = 'viet-vXX'` dans `sw.js`.
 
 ### Validation des réponses
 Toujours passer par `normIn(s)` pour la comparaison : NFC normalization + lowercase + apostrophes unifiées (`'` → `'`). Ne jamais comparer les strings brutes (iOS autocorrect change les apostrophes et met des majuscules).
+
+Une traduction a plusieurs bonnes réponses : `judge(user,c,dir,pool)` (0 faux · 1 juste · 2 formulation plus libre) accepte tôi / mình, les « a / b », les parenthèses, le marqueur de temps omis et le champ `alt:[…]` des phrases. Exercices de structure : `structJudge()` + champ `say` (forme orale). Tout nouvel exercice n’utilise que des mots du vocabulaire de l’app.
 
 ### Deux claviers vietnamiens
 `buildKB('vRow','tRow','ans')` pour l'exercice écriture. `buildKB('vRow2','tRow2','phraseAns')` pour le mode phrases. Ne pas déplacer un seul clavier dans le DOM, les deux sont indépendants.
